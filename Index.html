@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Thing • Social AI</title>
+  <meta name="theme-color" content="#7a5cff">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- LOAD Firebase compat libs -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-storage-compat.js"></script>
+
+  <!-- firebase init (your firebase.js) -->
+  <script src="firebase.js"></script>
+
+  <!-- HEADER -->
+  <header class="app-header">
+    <div class="brand">
+      <div class="logo">Thing</div>
+      <small class="brand-sub">Social AI • محلي</small>
+    </div>
+
+    <div class="left-icons">
+      <input id="globalSearch" placeholder="ابحث عن منشور أو مستخدم..." />
+      <button id="notifBtn" class="icon" title="الإشعارات">🔔 <span id="notifBadge" class="badge hidden">0</span></button>
+    </div>
+
+    <div id="notifPage" class="notif-page-full hidden" aria-hidden="true">
+      <button id="closeNotif">×</button>
+      <h2>الإشعارات</h2>
+      <div class="notif-content" id="notifContent">
+        <!-- هنا كل الإشعارات -->
+      </div>
+    </div>
+  </header>
+
+  <!-- AUTH SCREEN (منفصلة) -->
+  <div id="authScreen" class="auth-screen">
+    <div class="auth-card">
+      <h2>Thing social.ai</h2>
+
+      <!-- Quick inputs user asked for (onclick wrappers) -->
+      <div class="quick-auth">
+        <input id="email" type="email" placeholder="Email" />
+        <input id="password" type="password" placeholder="Password" />
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <button onclick="registerUser()" class="btn">تسجيل</button>
+          <button onclick="loginUser()" class="btn-primary">دخول</button>
+        </div>
+      </div>
+
+      <hr style="margin:12px 0">
+
+      <!-- Full signup/login forms (main.js binds these) -->
+      <div class="tabs">
+        <button id="tabLogin" class="tab active">دخول</button>
+        <button id="tabSignup" class="tab">إنشاء حساب</button>
+      </div>
+
+      <form id="loginForm" class="auth-form active" aria-label="نموذج تسجيل الدخول">
+        <input id="loginEmail" type="email" placeholder="البريد الإلكتروني" required>
+        <input id="loginPassword" type="password" placeholder="كلمة المرور" required>
+        <div id="authError" class="auth-error hidden" role="alert"></div>
+        <button type="submit" class="btn-primary">دخول</button>
+      </form>
+
+      <form id="signupForm" class="auth-form" aria-label="نموذج تسجيل">
+        <input id="signupName" placeholder="الاسم الظاهر (اختياري)">
+        <input id="signupEmail" type="email" placeholder="البريد الإلكتروني" required>
+        <input id="signupPassword" type="password" placeholder="كلمة المرور" required>
+        <div id="authErrorSignup" class="auth-error hidden" role="alert"></div>
+        <button type="submit" class="btn">إنشاء حساب</button>
+      </form>
+
+    </div>
+  </div>
+
+  <main>
+    <!-- HOME -->
+    <section id="home" class="page active">
+      <div class="container home-page">
+
+        <!-- Create post -->
+        <section class="create-post">
+          <textarea id="postText" placeholder="أكتب شيئاً..."></textarea>
+          <div class="post-actions">
+            <div>
+              <button id="pickImage" class="btn">🖼 صورة/فيديو</button>
+              <button id="pickReel" class="btn">🎬 ريل</button>
+              <input type="file" id="postImage" accept="image/*,video/*" hidden>
+              <input type="file" id="postReelFile" accept="video/*" hidden>
+            </div>
+            <div>
+              <button id="publishPost" class="btn-primary">نشر</button>
+            </div>
+          </div>
+          <div id="postPreview" class="post-preview"></div>
+        </section>
+
+        <!-- Stories row -->
+        <div class="stories-area" id="storiesRow"></div>
+
+        <!-- Feed -->
+        <section id="feed" class="posts-feed"></section>
+
+      </div>
+    </section>
+
+    <!-- REELS -->
+    <section id="reels" class="page">
+      <div class="reel-container">
+        <div id="reelSwipeArea" class="reel-swipe">
+          <video id="mainReelVideo" class="reel-video" playsinline preload="metadata"></video>
+
+          <div class="reel-overlay">
+            <div class="reel-top-row">
+              <button id="openNewReelFixed" title="نشر ريل">➕</button>
+              <div class="reel-user-info">
+                <img id="reelAuthorAvatar" class="reel-avatar" src="avatar.jpg" alt="">
+                <div class="reel-author-info">
+                  <div id="reelAuthor">--</div>
+                  <div id="reelCaptionDisplay" class="reel-caption-display"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="reel-actions">
+              <button id="likeBtn" class="reel-btn">🖤<span id="reelLikes">0</span></button>
+              <button id="openCommentsBtn" class="reel-btn">💬</button>
+              <button id="toggleSoundBtn" class="reel-btn">🔊</button>
+              <button id="moreOptionsBtn" class="reel-btn">⋮</button>
+            </div>
+
+            <div id="reelFooterMeta" class="reel-footer-meta">
+              <small id="reelIndexDisplay">0 / 0</small>
+              <small id="reelLikesFooter">0 🖤</small>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- grid of reels for profile and browse -->
+      <div class="reels-grid-wrap container" id="reelsGridWrap"></div>
+    </section>
+
+    <!-- PROFILE -->
+    <section id="profile" class="page">
+      <div class="profile-page">
+        <div class="profile-cover">
+          <img id="profileCover" src="cover-default.jpg" alt="Cover">
+          <button id="changeCoverBtn" class="cover-edit">✎</button>
+        </div>
+
+        <div class="profile-main">
+          <div class="avatar-section">
+            <div class="avatar-container">
+              <img id="profileAvatar" src="avatar.jpg" alt="avatar">
+              <button id="changeAvatarBtn" class="avatar-edit">✎</button>
+            </div>
+          </div>
+
+          <div class="profile-name-centered">
+            <h2 id="profileName">Majed</h2>
+            <p id="profileUsername">@majed</p>
+
+<div class="profile-bio" id="profileBio">No bio yet...</div>
+<button onclick="editBio()" class="btn-profile dark">Edit Bio</button>
+
+            <div id="bioModal" class="bio-modal hidden">
+              <div class="bio-modal-card">
+                <h3>تعديل السيرة الذاتية</h3>
+                <textarea id="bioInput" placeholder="اكتب سيرتك الذاتية هنا..."></textarea>
+                <div class="modal-actions">
+                  <button id="cancelBioBtn" class="btn">إلغاء</button>
+                  <button id="saveBioBtn" class="btn-primary">حفظ</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="profile-stats">
+              <div class="stat"><strong id="statPosts">0</strong><span>منشورات</span></div>
+              <div class="stat"><strong id="statReels">0</strong><span>Reels</span></div>
+              <div class="stat"><strong id="statStories">0</strong><span>قصص</span></div>
+            </div>
+
+            <div class="profile-actions">
+              <button id="editProfileBtn" class="btn-primary">تعديل البروفايل</button>
+              <button id="logoutBtn" class="btn">تسجيل خروج</button>
+            </div>
+
+            <div class="profile-tabs">
+              <button class="profile-tab-btn active" data-tab="posts">منشوراتي</button>
+              <button class="profile-tab-btn" data-tab="reels">Reels</button>
+              <button class="profile-tab-btn" data-tab="saved">المحفوظات</button>
+            </div>
+
+            <div class="profile-content">
+              <div id="profilePosts" class="profile-posts-grid"></div>
+              <div id="profileReelsGrid" class="profile-reels-grid hidden"></div>
+              <div id="profileSavedGrid" class="profile-reels-grid hidden"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <input type="file" id="chooseForAvatar" accept="image/*" hidden>
+      <input type="file" id="chooseForCover" accept="image/*" hidden>
+    </section>
+
+    <!-- SETTINGS -->
+    <section id="settings" class="page">
+      <div class="container">
+        <h2>الإعدادات</h2>
+        <div class="setting-row">
+          <label>الثيم</label>
+          <div class="theme-buttons" id="themeButtons"></div>
+        </div>
+        <div class="setting-row">
+          <label>اللغة</label>
+          <select id="langSelect"><option value="ar">العربية</option><option value="en">English</option></select>
+        </div>
+        <div class="setting-row">
+          <label>حذف كل البيانات (محلي)</label>
+          <button id="factoryReset" class="btn">احذف كل شيء</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- MESSAGES -->
+    <section id="messages" class="page">
+      <div class="container">
+        <h2>قريباً!</h2>
+        <div id="chatsContainer"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- COMMENTS MODAL (TOP) -->
+  <div id="commentsModal" class="comments-modal hidden" role="dialog" aria-label="التعليقات">
+    <div class="comments-modal-header">
+      <h3>التعليقات</h3>
+      <button id="closeComments" class="ctrl-btn">×</button>
+    </div>
+    <div id="commentsList" class="comments-list"></div>
+    <div class="comments-input">
+      <input id="commentInput" placeholder="اكتب تعليق...">
+      <button id="submitComment" class="btn-primary">إرسال</button>
+    </div>
+  </div>
+<!-- Reel Preview & Upload -->
+<div id="reelUploadContainer" class="reel-upload-container hidden">
+  <h3>معاينة الريل قبل النشر</h3>
+  <video id="reelPreviewVideo" controls class="reel-preview-video"></video>
+  <textarea id="reelDescription" placeholder="اكتب وصف الريل..."></textarea>
+  
+  <div class="progress-wrapper">
+    <div id="reelUploadProgress" class="upload-progress"></div>
+  </div>
+  
+  <button id="publishReelBtn" class="btn-primary">نشر الريل</button>
+  <button id="cancelReelBtn" class="btn">إلغاء</button>
+</div>
+  <!-- REEL QUICK MODAL -->
+  <div id="reelQuickModal" class="reel-quick-modal hidden">
+    <div class="reel-quick-card">
+      <h3>نشر Reel — اختار النسبة</h3>
+      <input type="file" id="reelQuickInput" accept="video/*">
+      <div id="reelSizePick" class="reel-size-pick">
+        <label><input type="radio" name="reelSize" value="9:16" checked> 9:16</label>
+        <label><input type="radio" name="reelSize" value="1:1"> 1:1</label>
+        <label><input type="radio" name="reelSize" value="16:9"> 16:9</label>
+      </div>
+      <video id="reelQuickPreview" class="preview-video hidden" controls></video>
+      <textarea id="reelQuickCaption" placeholder="وصف..."></textarea>
+      <div class="modal-actions">
+        <button id="reelQuickCancel" class="btn">إلغاء</button>
+        <button id="reelQuickPublish" class="btn-primary" disabled>نشر</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- STORY VIEWER -->
+  <div id="storyViewer" class="story-viewer hidden">
+    <div class="story-viewer-card">
+      <div class="story-header">
+        <div class="story-owner">
+          <img id="storyOwnerAvatar" src="" alt="">
+          <div>
+            <div id="storyOwnerName"></div>
+            <small id="storyTime" class="small-muted"></small>
+          </div>
+        </div>
+        <div>
+          <button id="prevStoryBtn" class="ctrl-btn">◀</button>
+          <button id="nextStoryBtn" class="ctrl-btn">▶</button>
+          <button id="closeStoryBtn" class="ctrl-btn">×</button>
+        </div>
+      </div>
+      <div id="storyContent" class="story-content"></div>
+      <div class="story-progress-row" id="storyProgressRow"></div>
+    </div>
+  </div>
+
+  <!-- NOTIFICATIONS -->
+  <div id="notifPanel" class="notif-panel hidden" aria-hidden="true">
+    <div class="notif-head">
+      <strong>الإشعارات</strong>
+      <button id="closeNotifPanel" class="ctrl-btn">×</button>
+    </div>
+    <div id="notifList" class="notif-list"></div>
+    <div style="padding:8px;text-align:center"><button id="clearNotifs" class="btn">مسح الكل</button></div>
+  </div>
+
+  <!-- bottom nav -->
+  <nav class="bottom-nav">
+    <button class="nav-item active" data-page="home"><img src="home.jpg" class="nav-icon" alt="home"></button>
+    <button class="nav-item" data-page="reels"><img src="reels.jpg" class="nav-icon" alt="reels"></button>
+    <button class="nav-item" data-page="messages"><img src="messages.jpg" class="nav-icon" alt="messages"></button>
+    <button class="nav-item" data-page="profile"><img src="hame.jpg" class="nav-icon" alt="profile"></button>
+    <button class="nav-item" data-page="settings"><img src="settings.jpg" class="nav-icon" alt="settings"></button>
+  </nav>
+<!-- firebase.js -->
+<script>
+  // ------------------------------------------------------------
+  // Firebase (compat) init - استخدمت هنا الـ config اللي أرسلتو
+  // ------------------------------------------------------------
+  const firebaseConfig = {
+    apiKey: "AIzaSyCg-o1fCbOBtYkKleHEJS_pcGg-eXczxbM",
+    authDomain: "obscuraapp-e1f28.firebaseapp.com",
+    projectId: "obscuraapp-e1f28",
+    storageBucket: "obscuraapp-e1f28.appspot.com",
+    messagingSenderId: "802317301681",
+    appId: "1:802317301681:web:8581eafdab5e8415726f90",
+    measurementId: "G-DCREDZR05C"
+  };
+
+  // compatibility init
+  if (!window.firebase || !firebase.apps || !firebase.apps.length) {
+    firebase.initializeApp(firebaseConfig);
+    try { firebase.analytics && firebase.analytics(); } catch(e){/* ignore */ }
+  }
+
+  // expose core services (compat)
+  const auth = firebase.auth();
+  const db = firebase.firestore();
+  const storage = firebase.storage();
+
+  // quick helper functions used by the buttons in index.html
+  async function registerUser() {
+    const email = document.getElementById('email')?.value?.trim();
+    const password = document.getElementById('password')?.value || '';
+    if (!email || !password) return alert('ادخل الايميل و كلمة السر');
+    try {
+      await auth.createUserWithEmailAndPassword(email, password);
+      alert('تم التسجيل 🖤 — راح تَسَجّل دخول تلقائياً');
+    } catch (err) {
+      alert(err.message || String(err));
+    }
+  }
+
+  async function loginUser() {
+    const email = document.getElementById('email')?.value?.trim();
+    const password = document.getElementById('password')?.value || '';
+    if (!email || !password) return alert('ادخل الايميل و كلمة السر');
+    try {
+      await auth.signInWithEmailAndPassword(email, password);
+      alert('تم تسجيل الدخول 🌚');
+    } catch (err) {
+      alert(err.message || String(err));
+    }
+  }
+
+  // expose these functions globally so index.html onclick(...) يلقاهم
+  window.registerUser = registerUser;
+  window.loginUser = loginUser;
+
+  // export core handles for main.js if it wants to use them directly
+  window._THING_FIREBASE = { auth, db, storage };
+
+  // note: main.js expects firebase.compat objects to be available globally (firebase.auth(), firebase.firestore(), etc.)
+  // we already initialized them above, so main.js can also access firebase, firebase.auth(), firebase.firestore(), firebase.storage().
+</script>
+  <!-- main.js (بعد firebase.js) -->
+  <script src="main.js"></script>
+</body>
+</html>
